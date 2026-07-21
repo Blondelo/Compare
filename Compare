@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXCHANGE INDEX — Trading venue comparator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090a;--bg2:#0c1012;--panel:#0e1416;--panel2:#121a1d;
+  --line:#1d282b;--line2:#283638;--txt:#e7f0ee;--dim:#7e918d;--dimmer:#56655f;
+  --mint:#5ee6c9;--mint-d:#2bbfa3;--amber:#e8b765;--grey:#5a6b68;
+  --red:#ff6b6b;--green:#5ee6a0;--hl:#173a33;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;--disp:'Bricolage Grotesque',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+body{
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(94,230,201,.06), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.025'/%3E%3C/svg%3E");
+  min-height:100vh;
+}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header{border-bottom:1px solid var(--line);padding:22px clamp(16px,4vw,40px) 20px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;background:linear-gradient(180deg,rgba(12,16,18,.6),transparent)}
+.brand{display:flex;flex-direction:column;gap:4px}
+.brand .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--mint-d);text-transform:uppercase}
+.brand h1{font-family:var(--disp);font-weight:800;font-size:clamp(28px,4.5vw,46px);line-height:.95;letter-spacing:-.02em}
+.brand h1 em{font-style:normal;color:var(--mint)}
+.brand .sub{font-size:12.5px;color:var(--dim);max-width:48ch;margin-top:6px;line-height:1.45}
+.head-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.clock{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.04em}
+.clock b{color:var(--txt)}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+button{font-family:var(--mono);font-size:12px;cursor:pointer;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);padding:8px 14px;border-radius:7px;transition:.15s;letter-spacing:.03em}
+button:hover{border-color:var(--mint-d);color:var(--mint)}
+button.primary{background:var(--mint);color:#04110d;border-color:var(--mint);font-weight:600}
+button.primary:hover{background:#7af0d6;color:#04110d}
+button:disabled{opacity:.5;cursor:wait}
+.spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.bar{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:12px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--dim);background:var(--bg2)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.lg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:2px;display:inline-block}
+.dot.live{background:var(--mint)}.dot.rep{background:var(--amber)}.dot.der{background:#7da0db}.dot.na{background:var(--grey)}.dot.est{background:#d99a5b}
+.statusline{margin-left:auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#updated b{color:var(--mint)}
+.wrap{overflow-x:auto;padding:0 0 20px}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:1140px}
+thead th{position:sticky;top:0;z-index:5;background:var(--bg2);font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);text-align:right;padding:14px 14px 10px;border-bottom:1px solid var(--line2);white-space:nowrap;vertical-align:bottom;cursor:pointer;user-select:none}
+thead th:hover{color:var(--mint)}
+thead th .grp{display:block;color:var(--mint-d);font-size:9px;letter-spacing:.12em;margin-bottom:5px;opacity:.85}
+thead th.arrow::after{content:" \2195";opacity:.35}
+thead th.asc::after{content:" \2191";color:var(--mint);opacity:1}
+thead th.desc::after{content:" \2193";color:var(--mint);opacity:1}
+th.platcol,td.platcol{position:sticky;left:0;z-index:4;text-align:left;background:var(--bg2)}
+thead th.platcol{z-index:6}
+tbody td{padding:14px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{transition:background .12s}
+tbody tr:hover td{background:var(--panel)}
+tbody tr:hover td.platcol{background:var(--panel2)}
+tbody tr.hl td{background:rgba(23,58,51,.45)}
+tbody tr.hl:hover td{background:rgba(23,58,51,.6)}
+tbody tr.hl td.platcol{background:linear-gradient(90deg,rgba(94,230,201,.16),var(--panel2));border-left:2px solid var(--mint)}
+.plat{display:flex;align-items:center;gap:12px;min-width:215px}
+.tk{width:38px;height:38px;border-radius:9px;flex:0 0 auto;display:grid;place-items:center;font-family:var(--disp);font-weight:800;font-size:14px;color:#06140f;letter-spacing:-.02em}
+.plat .meta{display:flex;flex-direction:column;gap:2px;line-height:1.15}
+.plat .nm{font-family:var(--sans);font-weight:600;font-size:14px;color:var(--txt)}
+.plat .ty{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.plat .badge{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;color:var(--mint);border:1px solid var(--mint-d);padding:1px 5px;border-radius:4px;align-self:flex-start;margin-top:2px}
+.cell{display:inline-flex;flex-direction:column;align-items:flex-end;gap:3px;line-height:1.1}
+.val{font-size:13px}
+.prov{font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;gap:4px}
+.prov .dot{width:6px;height:6px}
+.prov.live{color:var(--mint-d)}.prov.rep{color:var(--amber)}.prov.der{color:#7da0db}.prov.na{color:var(--dimmer)}.prov.est{color:#d99a5b}
+.pos{color:var(--green)}.neg{color:var(--red)}.muted{color:var(--dimmer)}
+.editable{cursor:text;border-bottom:1px dashed transparent}
+.editable:hover{border-bottom-color:var(--amber)}
+.ath-dist{font-size:10px}
+.notes{padding:26px clamp(16px,4vw,40px) 80px;color:var(--dim);font-size:12px;line-height:1.7;max-width:92ch}
+.notes h3{font-family:var(--disp);color:var(--txt);font-size:15px;margin-bottom:8px;font-weight:600}
+.notes code{font-family:var(--mono);font-size:11px;background:var(--panel2);padding:2px 6px;border-radius:4px;color:var(--mint)}
+.notes ul{margin:8px 0 8px 18px}.notes li{margin:3px 0}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal-bg.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:26px;max-width:480px;width:100%}
+.modal h2{font-family:var(--disp);font-size:20px;margin-bottom:6px}
+.modal p{color:var(--dim);font-size:12.5px;line-height:1.55;margin-bottom:16px}
+.modal label{display:block;font-family:var(--mono);font-size:11px;color:var(--dim);margin:14px 0 6px;letter-spacing:.04em}
+.modal input{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:7px;padding:10px 12px;color:var(--txt);font-family:var(--mono);font-size:13px}
+.modal input:focus{outline:none;border-color:var(--mint-d)}
+.modal .row{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+.tabs{display:flex;gap:2px;padding:0 clamp(16px,4vw,40px);border-bottom:1px solid var(--line);background:var(--bg2)}
+.tab{border:none;border-bottom:2px solid transparent;background:transparent;border-radius:0;padding:13px 18px;color:var(--dim);font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+.tab:hover{color:var(--txt);border-color:var(--line2)}
+.tab.active{color:var(--mint);border-color:var(--mint)}
+.pe-wrap{padding:24px clamp(16px,4vw,40px) 8px;display:flex;flex-direction:column;gap:22px}
+.chartcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 10px}
+.charttitle{font-family:var(--disp);font-weight:600;font-size:15px;margin-bottom:4px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.charttitle .now{font-family:var(--mono);font-size:13px;color:var(--mint);font-weight:400}
+.charttitle .sub2{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.04em}
+.chartbox{position:relative;width:100%}
+.chartbox svg{display:block;width:100%;height:auto}
+.pe-tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line2);border-radius:7px;padding:6px 9px;font-family:var(--mono);font-size:11px;color:var(--txt);white-space:nowrap;transform:translate(-50%,-135%);opacity:0;transition:opacity .08s;z-index:3}
+.pe-tip b{color:var(--mint)}
+.pe-empty{padding:40px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:12px}
+/* ---- News tab ---- */
+.news-wrap{padding:22px clamp(16px,4vw,40px) 10px;display:flex;flex-direction:column;gap:20px}
+.countdown-card{background:linear-gradient(135deg,rgba(94,230,201,.10),var(--panel));border:1px solid var(--mint-d);border-radius:14px;padding:20px 22px;display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.countdown-card .cd-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mint-d)}
+.countdown-card .cd-title{font-family:var(--disp);font-weight:700;font-size:19px;margin-top:3px}
+.countdown-card .cd-sub{font-size:12px;color:var(--dim);margin-top:3px}
+.cd-timer{margin-left:auto;display:flex;gap:14px}
+.cd-unit{text-align:center}
+.cd-unit b{display:block;font-family:var(--mono);font-size:26px;color:var(--mint);font-variant-numeric:tabular-nums}
+.cd-unit span{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--dimmer);text-transform:uppercase}
+.cal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.cal-card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px 16px}
+.cal-card .when{font-family:var(--mono);font-size:11px;color:var(--mint-d);letter-spacing:.05em}
+.cal-card .what{font-family:var(--sans);font-weight:600;font-size:13.5px;margin-top:4px}
+.cal-card .why{font-size:11.5px;color:var(--dim);margin-top:4px;line-height:1.4}
+.cal-card.sep{border-color:var(--amber)}
+.cal-card.sep .when{color:var(--amber)}
+.sectionhead{font-family:var(--disp);font-weight:600;font-size:15px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sectionhead .mini{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.04em}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:11px;padding:5px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--panel2);color:var(--dim);cursor:pointer}
+.chip:hover{color:var(--txt);border-color:var(--mint-d)}
+.chip.on{color:var(--mint);border-color:var(--mint)}
+.feed{display:flex;flex-direction:column;gap:10px}
+.news-item{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px 16px;display:flex;flex-direction:column;gap:5px}
+.news-item:hover{border-color:var(--line2)}
+.news-top{display:flex;gap:10px;align-items:center;font-family:var(--mono);font-size:10px;color:var(--dimmer);letter-spacing:.04em;flex-wrap:wrap}
+.ntag{padding:1px 7px;border-radius:4px;font-size:9px;letter-spacing:.1em;border:1px solid}
+.ntag.direct{color:var(--mint);border-color:var(--mint-d)}
+.ntag.macro{color:var(--amber);border-color:var(--amber)}
+.ntag.crypto{color:#7da0db;border-color:#7da0db}
+.news-item a.hl{color:var(--txt);font-weight:600;font-size:14px;line-height:1.35;text-decoration:none}
+.news-item a.hl:hover{color:var(--mint)}
+.news-sum{font-size:12px;color:var(--dim);line-height:1.45}
+.news-why{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;display:flex;flex-direction:column;gap:5px;margin-top:2px}
+.news-why .row2{font-size:11.5px;color:var(--dim);line-height:1.45}
+.wlab{font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;color:var(--dimmer);margin-right:7px}
+.dir{font-family:var(--mono);font-size:10px;letter-spacing:.06em;margin-right:5px}
+.dir.bull{color:var(--green)}
+.dir.bear{color:var(--red)}
+.dir.both{color:var(--amber)}
+a.follow{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--mint-d);align-self:flex-start;margin-top:2px}
+a.follow:hover{color:var(--mint)}
+.news-empty{padding:34px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:12px;background:var(--panel);border:1px dashed var(--line2);border-radius:11px}
+@media(max-width:640px){thead th,tbody td{padding:11px 10px}.brand .sub{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="kicker">Exchange Index · Live Comparator · <span style="color:var(--amber)">v10 — data refresh Jul 2026</span></span>
+    <h1>EX<em>·</em>INDEX</h1>
+    <p class="sub">Hyperliquid (perp DEX) against major CEXs, brokers and exchanges. Live data where it exists, sourced and dated everywhere else — nothing is fabricated.</p>
+  </div>
+  <div class="head-right">
+    <div class="clock" id="clock">—</div>
+    <div class="controls">
+      <button id="keyBtn">⚙ Finnhub Key</button>
+      <button id="refreshBtn" class="primary">↻ Refresh</button>
+    </div>
+  </div>
+</header>
+<nav class="tabs">
+  <button class="tab active" data-view="compare">Comparator</button>
+  <button class="tab" data-view="pe">HYPE P/E</button>
+  <button class="tab" data-view="news">News & Catalysts</button>
+</nav>
+<div id="view-compare">
+<div class="bar">
+  <div class="legend">
+    <span class="lg"><span class="dot live"></span> LIVE — fetched this session</span>
+    <span class="lg"><span class="dot rep"></span> REPORTED — latest published figure (dated · editable)</span>
+    <span class="lg"><span class="dot der"></span> ≈ DERIVED — calculated (ratios)</span>
+    <span class="lg"><span class="dot est"></span> ≈ EST. — order of magnitude</span>
+    <span class="lg"><span class="dot na"></span> N/A — not published / not applicable</span>
+  </div>
+  <div class="statusline">
+    <span id="srcstatus"></span>
+    <span id="updated">Never refreshed</span>
+  </div>
+</div>
+<div class="wrap">
+  <table><thead><tr id="headrow"></tr></thead><tbody id="tbody"></tbody></table>
+</div>
+<div class="notes">
+  <h3>Methodology & data honesty</h3>
+  <p>Every cell carries its provenance:</p>
+  <ul>
+    <li><b style="color:var(--mint)">LIVE</b> — public API this session. Sources: <a href="https://api.hyperliquid.xyz" target="_blank">Hyperliquid API</a> (HL OI + 24h vol), <a href="https://defillama.com/docs/api" target="_blank">DeFiLlama</a> perps (HL 7d vol + revenue), <a href="https://www.coingecko.com/api" target="_blank">CoinGecko</a> (HYPE/BNB tokens · OI+vol of Binance perps · Coinbase spot vol), <a href="https://finnhub.io" target="_blank">Finnhub</a> (stock price & market cap).</li>
+    <li><b style="color:var(--amber)">REPORTED</b> — latest official published figure (annual report, S-1). Dated and <b>editable</b> (double-click). Exchanges don't publish their results in real time — it's impossible to have "live".</li>
+    <li><b style="color:#7da0db">≈ DERIVED</b> — transparent calculation (e.g. 7d profit ≈ annual ÷ 52, or a ratio). Never presented as a real measurement.</li>
+    <li><b style="color:#d99a5b">≈ EST.</b> — order-of-magnitude estimate (no single official figure published). Editable.</li>
+    <li><b style="color:var(--grey)">N/A</b> — not published or not applicable (OI for an equities exchange, valuation of a private tokenless CEX, etc.).</li>
+  </ul>
+  <p>Scopes: for <b>perp</b> venues (Hyperliquid, Binance) volume = perpetuals volume; for Coinbase = spot volume; for exchanges (CME crypto, NYSE/ICE, Nasdaq, LSE) = published notional value traded, dated and sourced in the tooltip. Coinbase OI reflects Deribit (the crypto-options venue Coinbase acquired in Aug 2025, ~$60B OI) plus its own perps.</p>
+  <p>The <b>Profit</b> column = net earnings that flow back to holders. For <b>Hyperliquid</b>, protocol fees are used almost entirely to <b>buy back HYPE</b> (Assistance Fund), so on-chain revenue ≈ profit (DeFiLlama, live). For listed companies it's the <b>published net income</b>: Coinbase $1.26B and Robinhood ~$1.9B (FY2025), CME ~$3.85B (2025 annualized), Nasdaq/ICE/Cboe/LSEG as FY2024 order-of-magnitude (<b style="color:#d99a5b">≈ EST.</b> badge, to refine). Binance being private, its net income isn't published → <b style="color:var(--grey)">N/A</b>. Profit 30d/7d are derived (annual ÷12 / ÷52) except Hyperliquid which has the real measurement.</p>
+  <p>The <b>FDV ratios</b> (FDV/Profit, FDV/24h Volume, FDV/OI) are computed live: <code>FDV or Market Cap ÷ metric</code>, expressed as multiples (<code>×</code>). FDV/Profit ≈ a P/E ratio. Marked <b style="color:#7da0db">≈ DERIVED</b> and shown only if both operands exist. Note: for Hyperliquid/Binance the numerator is the token FDV (HYPE/BNB), for stocks it's market cap — comparing a token multiple to a stock multiple stays indicative. Enable live stock data via <code>⚙ Finnhub Key</code> (free, finnhub.io). Without a key, stocks fall back to the latest reported figures. Everything runs locally (localStorage), no server.</p>
+</div>
+</div>
+
+<div id="view-pe" style="display:none">
+  <div class="bar">
+    <div class="legend">
+      <span class="lg">P/E = valuation ÷ annualized profit (HYPE protocol fees → buybacks)</span>
+      <span class="lg">Trailing 30-day profit, annualized</span>
+    </div>
+    <div class="statusline"><span id="pestatus"></span></div>
+  </div>
+  <div class="pe-wrap">
+    <div class="chartcard">
+      <div class="charttitle">HYPE P/E — Market Cap basis <span class="now" id="pe-mc-now"></span><span class="sub2">circulating supply × price ÷ annualized profit</span></div>
+      <div class="chartbox" id="chart-mc"></div>
+    </div>
+    <div class="chartcard">
+      <div class="charttitle">HYPE P/E — FDV basis <span class="now" id="pe-fdv-now"></span><span class="sub2">total supply (1B) × price ÷ annualized profit</span></div>
+      <div class="chartbox" id="chart-fdv"></div>
+    </div>
+  </div>
+  <div class="notes">
+    <p>Both charts plot HYPE's price-to-earnings multiple over time, where <b>earnings = on-chain profit</b>. Since Hyperliquid spends protocol fees almost entirely on HYPE buybacks, its revenue ≈ profit returned to holders. For each day, profit = trailing-30-day on-chain revenue annualized (×365/30), and <b>P/E = valuation ÷ that annualized profit</b>. The Market Cap chart uses circulating-supply valuation (CoinGecko); the FDV chart uses fully-diluted valuation (price × 1B total supply). A falling P/E means profit is growing faster than valuation. Sources: <a href="https://www.coingecko.com/api" target="_blank">CoinGecko</a> (daily price & market cap) and <a href="https://defillama.com/docs/api" target="_blank">DeFiLlama</a> (daily revenue). The first 30 days are skipped (incomplete trailing window).</p>
+  </div>
+</div>
+
+<div id="view-news" style="display:none">
+  <div class="bar">
+    <div class="legend">
+      <span class="lg"><span class="ntag direct" style="font-size:9px">HYPERLIQUID</span> direct impact</span>
+      <span class="lg"><span class="ntag macro" style="font-size:9px">MACRO / FED</span> rates, inflation, liquidity</span>
+      <span class="lg"><span class="ntag crypto" style="font-size:9px">CRYPTO</span> sector-wide</span>
+    </div>
+    <div class="statusline">
+      <span id="newsstatus"></span>
+      <button id="newsRefresh" style="padding:5px 11px">↻ Refresh feed</button>
+    </div>
+  </div>
+  <div class="news-wrap">
+    <div class="countdown-card" id="cdCard">
+      <div>
+        <div class="cd-label">Next market-moving event</div>
+        <div class="cd-title" id="cdTitle">—</div>
+        <div class="cd-sub" id="cdSub"></div>
+      </div>
+      <div class="cd-timer" id="cdTimer"></div>
+    </div>
+
+    <div class="sectionhead">Macro calendar <span class="mini">verified · Fed & BLS official schedules · times UTC</span></div>
+    <div class="cal-grid" id="calGrid"></div>
+
+    <div class="sectionhead" style="margin-top:6px">Live feed <span class="mini">Finnhub crypto + market news · auto-tagged for HYPE relevance</span>
+      <span class="chips" style="margin-left:auto">
+        <button class="chip on" data-f="all">All</button>
+        <button class="chip" data-f="direct">Hyperliquid</button>
+        <button class="chip" data-f="macro">Macro / Fed</button>
+        <button class="chip" data-f="crypto">Crypto</button>
+      </span>
+    </div>
+    <div class="feed" id="feed"><div class="news-empty">Open this tab with a Finnhub key set (⚙) to load the live feed.</div></div>
+  </div>
+  <div class="notes">
+    <p><b>Sources & method:</b> the macro calendar is hard-coded from the <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank">Fed's official schedule</a> and the <a href="https://www.bls.gov/schedule/" target="_blank">BLS release schedule</a> — fixed, verifiable dates. The live feed pulls from Finnhub's free news API (major outlets, minutes of delay), auto-tagged by keyword relevance. Every <b>"WHAT IT IS / HYPE IMPACT"</b> block — on calendar events and news items alike — is generated by a rule engine describing the known transmission channel (rates → liquidity → risk assets, CPI → Fed expectations, CEX trouble → DEX flow…): it explains the <i>mechanism</i>, it does not predict the outcome of any specific event. Information, not investment advice.</p>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2>Finnhub API Key</h2>
+    <p>For live stock prices and market caps (Coinbase, Robinhood, CME, Nasdaq, ICE, Cboe). Free key at <a href="https://finnhub.io/register" target="_blank">finnhub.io/register</a> — stays in your browser.</p>
+    <label>API Key</label>
+    <input id="keyInput" type="text" placeholder="cxxxxxxxxxxxxxxxxxx" autocomplete="off">
+    <div class="row">
+      <button id="keyClear">Clear</button>
+      <button id="keyCancel">Cancel</button>
+      <button id="keySave" class="primary">Save & refresh</button>
+    </div>
+  </div>
+</div>
+<script>
+/* ===== EX-INDEX — standalone, no-server, localStorage. Provenance tracked per-cell. ===== */
+const LS_KEY='exindex_v2';
+const FINNHUB_KEY='exindex_finnhub';
+
+const COLS=[
+  {id:'oi',    grp:'Market',     label:'Open Interest', fmt:'usd'},
+  {id:'vol24', grp:'Market',     label:'24h Volume',    fmt:'usd'},
+  {id:'val',   grp:'Valuation',  label:'FDV / Mkt Cap', fmt:'usd'},
+  {id:'profY', grp:'Profit',     label:'Annual Profit', fmt:'usd'},
+  {id:'prof30',grp:'Profit',     label:'Profit 30d',    fmt:'usd'},
+  {id:'prof7', grp:'Profit',     label:'Profit 7d',     fmt:'usd'},
+  {id:'fdvProf',grp:'FDV Ratios',label:'FDV / Profit',  fmt:'ratio'},
+  {id:'fdvVol',grp:'FDV Ratios', label:'FDV / 24h Vol', fmt:'ratio'},
+  {id:'fdvOi', grp:'FDV Ratios', label:'FDV / OI',      fmt:'ratio'},
+];
+
+const PLATFORMS=[
+  { key:'hyperliquid', name:'Hyperliquid', type:'DEX · Perp L1', hl:true, color:'#5ee6c9', tk:'HL',
+    cg:'hyperliquid', hlApi:true, derivMatch:['hyperliquid'],
+    dlSlugs:['Hyperliquid','hyperliquid','hyperliquid-perps'], badge:'HYPE · FDV',
+    reported:{ ev:{na:true} } },
+
+  { key:'hyperliquid_mc', name:'Hyperliquid', type:'DEX · Perp L1', hl:true, color:'#5ee6c9', tk:'HL',
+    mirrorOf:'hyperliquid', valFrom:'mcap', badge:'HYPE · MARKET CAP',
+    reported:{ ev:{na:true} } },
+
+  { key:'lighter', name:'Lighter', type:'DEX · Perp · zk-L2', color:'#f5e663', tk:'LT',
+    cg:'lighter', derivMatch:['lighter'], dlSlugs:['Lighter','lighter'], badge:'LIT · FDV',
+    reported:{ ev:{na:true},
+      val:{v:1.69e9,d:'May 2026',s:'LIT FDV',note:'FDV ~$1.69B vs market cap ~$423M — only 25% of 1B supply circulating; ATH $4.04 (Dec 2025)'},
+      oi:{v:0.74e9,d:'2026',s:'CoinGecko deriv'},
+      vol24:{v:0.62e9,d:'2026',s:'CoinGecko deriv',note:'monthly perp volume fell from ~$232B peak (Dec 2025) to ~$39B after Season 2 farming ended'},
+      profY:{na:true,note:'near-zero fee model (Robinhood-style); LIT buyback revenue minimal — live via DeFiLlama when available'} } },
+
+  { key:'binance', name:'Binance', type:'CEX · Perp · Private', color:'#f0b90b', tk:'BN',
+    cg:'binancecoin', derivMatch:['binance'], badge:'BNB · TOKEN',
+    reported:{ ev:{na:true},
+      profY:{na:true,note:'private company — net income not disclosed'},
+      val:{na:true,note:'private; BNB FDV shown live as a token proxy, not an equity valuation'} } },
+
+  { key:'coinbase', name:'Coinbase', type:'CEX spot+deriv · NASDAQ:COIN', color:'#1652f0', tk:'CB',
+    fhSym:'COIN', spotMatch:'coinbase', badge:'COIN · STOCK',
+    reported:{ oi:{v:60e9,d:'~2025/26',s:'Deribit + Coinbase perps',note:'Deribit crypto options (~$60B OI, acquired Aug 2025) + ~$5B Coinbase perps'},
+      val:{v:41.5e9,d:'Jul 2026',s:'COIN market cap'},
+      vol7:{na:true,note:'7d spot volume not aggregated in free API'},
+      revY:{v:6560e6,d:'FY2024',s:'COIN filing'},
+      profY:{v:1260e6,d:'FY2025',s:'COIN net income (10-K)',note:'FY2025 GAAP; 2026 quarters swung to losses (~-$667M then ~-$394M) in the crypto drawdown'} } },
+
+  { key:'robinhood', name:'Robinhood', type:'Broker · NASDAQ:HOOD', color:'#00c805', tk:'RH',
+    fhSym:'HOOD', badge:'HOOD · STOCK',
+    reported:{ oi:{na:true,note:'broker — no aggregate OI'},
+      vol24:{v:12.2e9,d:'Apr 2026',s:'Robinhood metrics',note:'notional ADV equities+crypto (options excluded)'},
+      vol7:{na:true},
+      val:{v:62e9,d:'Apr 2026',s:'HOOD market cap',note:'down ~39% y/y; peaked near $131B in Nov 2025'},
+      ev:{v:75.8e9,d:'~Apr 2026',s:'HOOD EV (TipRanks)'},
+      revY:{v:2950e6,d:'FY2024',s:'HOOD filing'},
+      profY:{v:1900e6,d:'FY2025',s:'HOOD net income (EPS $2.05)'} } },
+
+  { key:'cme', name:'CME Group', type:'Exchange · NASDAQ:CME', color:'#0b8a3d', tk:'CME',
+    fhSym:'CME', badge:'CME · STOCK',
+    reported:{ oi:{v:26e9,d:'2025',s:'CME crypto',note:'BTC/ETH crypto complex only · avg 2025 OI'},
+      vol24:{v:12e9,d:'2025',s:'CME crypto',note:'crypto complex only; CME total ~28.1M contracts/day (contracts, not $)'},
+      vol7:{na:true},
+      val:{v:95e9,est:true,d:'≈ 2026',s:'CME market cap'},
+      revY:{v:6500e6,d:'FY2025',s:'CME full-year revenue'},
+      profY:{v:4100e6,d:'FY2025',s:'CME net income (FY2025 results)'} } },
+
+  { key:'nasdaq', name:'Nasdaq Inc.', type:'Exchange · NASDAQ:NDAQ', color:'#0092cf', tk:'NDQ',
+    fhSym:'NDAQ', badge:'NDAQ · STOCK',
+    reported:{ oi:{na:true,note:'not applicable (equities exchange)'},
+      vol24:{v:100e9,est:true,d:'≈ 2025',s:'US equities',note:'US equities notional value, order of magnitude (Nasdaq share)'}, vol7:{na:true},
+      val:{v:50e9,est:true,d:'≈ 2026',s:'NDAQ market cap'},
+      revY:{v:7400e6,d:'FY2024',s:'NDAQ filing'},
+      profY:{v:2000e6,est:true,d:'≈ FY2025',s:'NDAQ net income',note:'Q4 2025 net income ~$519M; full year extrapolated'} } },
+
+  { key:'ice', name:'Intercontinental Exch.', type:'Exchange · NYSE:ICE', color:'#1d3c8f', tk:'ICE',
+    fhSym:'ICE', badge:'ICE · STOCK',
+    reported:{ oi:{na:true,note:'ICE futures OI not aggregated in free API'},
+      vol24:{v:80.6e9,d:'Nov 2025',s:'NYSE US equities',note:'NYSE cash equities notional value; ICE futures on top'}, vol7:{na:true},
+      val:{v:100e9,est:true,d:'≈ 2026',s:'ICE market cap'},
+      revY:{v:9900e6,d:'FY2025',s:'ICE net revenues FY2025'},
+      profY:{v:3300e6,d:'FY2025',s:'ICE net income GAAP FY2025',note:'20th consecutive year of record revenues; GAAP diluted EPS $5.77'} } },
+
+  { key:'cboe', name:'Cboe Global Markets', type:'Exchange · BATS:CBOE', color:'#e3242b', tk:'CBO',
+    fhSym:'CBOE', badge:'CBOE · STOCK',
+    reported:{ oi:{na:true,note:'options OI per product, not aggregated in $'},
+      vol24:{na:true,note:'options-contract volume, not $-comparable'}, vol7:{na:true},
+      val:{v:31e9,d:'~Apr 2026',s:'CBOE market cap'},
+      revY:{v:2460e6,est:true,d:'≈ FY2025 (net)',s:'CBOE net revenue',note:'FY2025 net revenue +17% y/y'},
+      profY:{v:1050e6,est:true,d:'≈ FY2025',s:'CBOE net income',note:'FY2025 diluted EPS +45% y/y; extrapolated from FY2024 base'} } },
+
+  { key:'lseg', name:'London Stock Exch. Grp', type:'Exchange · LSE:LSEG', color:'#c8102e', tk:'LSE',
+    fhSym:null, badge:'LSEG · STOCK',
+    reported:{ oi:{na:true,note:'not applicable (exchange/data)'},
+      vol24:{v:5e9,est:true,d:'≈ 2025',s:'LSE equities order book',note:'~£4B/day equities; LSEG group (Tradeweb…) far larger'}, vol7:{na:true},
+      val:{v:72e9,d:'~2026 (approx. ~\u00a357B)',s:'LSEG market cap'}, ev:{na:true,note:'outside free Finnhub'},
+      revY:{v:10700e6,d:'FY2024 (~\u00a38.4B)',s:'LSEG filing'},
+      profY:{v:2900e6,est:true,d:'≈ FY2024 (~\u00a32.3B)',s:'LSEG net income',note:'FY2025 GBP results not yet reflected — editable'},
+      p24:{na:true,note:'LSE outside free Finnhub'}, p7:{na:true}, p30:{na:true}, ath:{na:true} } },
+];
+
+let LIVE={}, SORT={col:'val',dir:'desc'}, btcUsd=null;
+
+function loadEdits(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
+function saveEdits(o){ localStorage.setItem(LS_KEY,JSON.stringify(o)); }
+function getKey(){ return localStorage.getItem(FINNHUB_KEY)||''; }
+
+function fmtUsd(v){ if(v==null||isNaN(v))return null; const a=Math.abs(v);
+  if(a>=1e12)return '$'+(v/1e12).toFixed(2)+'T';
+  if(a>=1e9) return '$'+(v/1e9).toFixed(2)+'B';
+  if(a>=1e6) return '$'+(v/1e6).toFixed(1)+'M';
+  if(a>=1e3) return '$'+(v/1e3).toFixed(1)+'k';
+  return '$'+v.toFixed(2); }
+function fmtPct(v){ if(v==null||isNaN(v))return null; return (v>=0?'+':'')+v.toFixed(2)+'%'; }
+function fmtRatio(v){ if(v==null||!isFinite(v)||v<=0)return null;
+  if(v>=1000)return (v/1000).toFixed(1)+'k\u00d7';
+  if(v>=100) return v.toFixed(0)+'\u00d7';
+  if(v>=10)  return v.toFixed(1)+'\u00d7';
+  return v.toFixed(2)+'\u00d7'; }
+function norm(s){ return (s||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+
+async function jget(url,opts){ const r=await fetch(url,opts); if(!r.ok)throw new Error(url+' -> '+r.status); return r.json(); }
+async function tryJget(urls){ for(const u of urls){ try{return await jget(u);}catch(e){} } throw new Error('all failed'); }
+
+/* CoinGecko tokens (HYPE, BNB) */
+async function fetchCgTokens(){
+  const ids=PLATFORMS.filter(p=>p.cg).map(p=>p.cg).join(',');
+  const data=await jget(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&price_change_percentage=24h,7d,30d&sparkline=false`);
+  for(const c of data){
+    const p=PLATFORMS.find(x=>x.cg===c.id); if(!p)continue;
+    const set=(m,v)=>{ if(v!=null&&!isNaN(v)) LIVE[p.key][m]={v,prov:'live',src:'CoinGecko'}; };
+    set('val', c.fully_diluted_valuation ?? c.market_cap);
+    set('mcap', c.market_cap);
+    set('p24', c.price_change_percentage_24h_in_currency);
+    set('p7',  c.price_change_percentage_7d_in_currency);
+    set('p30', c.price_change_percentage_30d_in_currency);
+    if(c.ath!=null) LIVE[p.key].ath={v:c.ath,prov:'live',src:'CoinGecko',dist:c.ath_change_percentage,athLabel:'ATH'};
+  }
+}
+async function fetchBtc(){ try{ const d=await jget('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd'); btcUsd=d.bitcoin.usd; }catch(e){ btcUsd=null; } }
+
+/* CoinGecko derivatives exchanges — ONE bulk call for all perp CEX (Binance, OKX, Bybit, + HL cross-check) */
+async function fetchDerivBulk(){
+  const list=await jget('https://api.coingecko.com/api/v3/derivatives/exchanges?order=open_interest_btc_desc&per_page=80');
+  for(const p of PLATFORMS){
+    if(!p.derivMatch)continue;
+    const item=list.find(x=> p.derivMatch.some(m=> norm(x.id).includes(m) || norm(x.name).includes(m) ));
+    if(!item)continue;
+    if(btcUsd){
+      if(item.open_interest_btc!=null && !LIVE[p.key].oi)
+        LIVE[p.key].oi={v:item.open_interest_btc*btcUsd,prov:'live',src:'CoinGecko deriv'};
+      const v24=parseFloat(item.trade_volume_24h_btc);
+      if(!isNaN(v24) && !LIVE[p.key].vol24)
+        LIVE[p.key].vol24={v:v24*btcUsd,prov:'live',src:'CoinGecko deriv'};
+    }
+  }
+}
+
+/* CoinGecko spot exchanges — bulk call to get Coinbase 24h spot volume */
+async function fetchSpotBulk(){
+  const wanted=PLATFORMS.filter(p=>p.spotMatch);
+  if(!wanted.length||!btcUsd)return;
+  const list=await jget('https://api.coingecko.com/api/v3/exchanges?per_page=100&page=1');
+  for(const p of wanted){
+    const item=list.find(x=> (norm(x.id).includes(norm(p.spotMatch))||norm(x.name).includes(norm(p.spotMatch))) && !norm(x.name).includes('deriv'));
+    if(item && item.trade_volume_24h_btc!=null && !LIVE[p.key].vol24)
+      LIVE[p.key].vol24={v:item.trade_volume_24h_btc*btcUsd,prov:'live',src:'CoinGecko spot'};
+  }
+}
+
+/* Hyperliquid official API — precise perp OI + 24h volume (USD) */
+async function fetchHlNative(){
+  const d=await jget('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'metaAndAssetCtxs'})});
+  const ctxs=d[1]; let oi=0,vol=0;
+  for(const c of ctxs){ const mk=parseFloat(c.markPx)||0; oi+=(parseFloat(c.openInterest)||0)*mk; vol+=parseFloat(c.dayNtlVlm)||0; }
+  if(oi>0)  LIVE.hyperliquid.oi   ={v:oi, prov:'live',src:'Hyperliquid API'};
+  if(vol>0) LIVE.hyperliquid.vol24={v:vol,prov:'live',src:'Hyperliquid API'};
+}
+
+/* DeFiLlama — Hyperliquid PERP volume (7j) + revenue (perps category, consistent scope) */
+async function fetchDefiLlama(p){
+  if(!p.dlSlugs)return;
+  try{
+    const r=await tryJget(p.dlSlugs.map(s=>`https://api.llama.fi/summary/fees/${s}?dataType=dailyRevenue`));
+    if(r.total7d!=null)  LIVE[p.key].prof7 ={v:r.total7d, prov:'live',src:'DeFiLlama (buybacks)'};
+    if(r.total30d!=null) LIVE[p.key].prof30={v:r.total30d,prov:'live',src:'DeFiLlama (buybacks)'};
+    const annual=(r.total1y!=null)?r.total1y:(r.total30d!=null?r.total30d*365/30:null);
+    if(annual!=null) LIVE[p.key].profY={v:annual,prov:(r.total1y!=null?'live':'der'),src:'DeFiLlama (buybacks)'};
+  }catch(e){}
+  try{
+    const v=await tryJget(p.dlSlugs.map(s=>`https://api.llama.fi/summary/derivatives/${s}?dataType=dailyVolume`));
+    if(v.total7d!=null)  LIVE[p.key].vol7 ={v:v.total7d, prov:'live',src:'DeFiLlama perps'};
+    if(v.total24h!=null) LIVE[p.key].vol24={v:v.total24h,prov:'live',src:'DeFiLlama perps'}; // overwritten by native if it ran
+  }catch(e){}
+}
+
+/* Finnhub — stock quote + profile + metrics (val, EV, 52w high, ~5d / MTD returns, TTM revenue) */
+async function fetchFinnhub(p){
+  const k=getKey(); if(!k||!p.fhSym)return;
+  let price=null, shares=null;
+  try{ const q=await jget(`https://finnhub.io/api/v1/quote?symbol=${p.fhSym}&token=${k}`);
+    price=q.c||null;
+    if(q.dp!=null&&q.c) LIVE[p.key].p24={v:q.dp,prov:'live',src:'Finnhub'};
+  }catch(e){}
+  try{ const pr=await jget(`https://finnhub.io/api/v1/stock/profile2?symbol=${p.fhSym}&token=${k}`);
+    if(pr.marketCapitalization) LIVE[p.key].val={v:pr.marketCapitalization*1e6,prov:'live',src:'Finnhub'};
+    if(pr.shareOutstanding) shares=pr.shareOutstanding*1e6;
+  }catch(e){}
+  try{ const m=(await jget(`https://finnhub.io/api/v1/stock/metric?symbol=${p.fhSym}&metric=all&token=${k}`)).metric||{};
+    if(m.enterpriseValue) LIVE[p.key].ev={v:m.enterpriseValue*1e6,prov:'live',src:'Finnhub'};
+    const high=m['52WeekHigh'];
+    if(high&&price) LIVE[p.key].ath={v:high,prov:'live',src:'Finnhub',dist:(price-high)/high*100,athLabel:'52s'};
+    if(m['5DayPriceReturnDaily']!=null) LIVE[p.key].p7={v:m['5DayPriceReturnDaily'],prov:'live',src:'Finnhub ~5j',sub:'~5j'};
+    if(m['monthToDatePriceReturnDaily']!=null) LIVE[p.key].p30={v:m['monthToDatePriceReturnDaily'],prov:'live',src:'Finnhub MTD',sub:'MTD'};
+  }catch(e){}
+}
+
+async function refresh(){
+  const btn=document.getElementById('refreshBtn'); btn.disabled=true; btn.innerHTML='<span class="spin">↻</span> ...';
+  LIVE={}; PLATFORMS.forEach(p=>LIVE[p.key]={});
+  const status=[]; const ok=n=>status.push(`<span style="color:var(--mint-d)">✓ ${n}</span>`); const bad=n=>status.push(`<span style="color:var(--red)">✗ ${n}</span>`);
+  await fetchBtc();
+  await Promise.allSettled([
+    fetchCgTokens().then(()=>ok('CoinGecko tokens'),()=>bad('CoinGecko tokens')),
+    fetchHlNative().then(()=>ok('Hyperliquid'),()=>bad('Hyperliquid')),
+    fetchDerivBulk().then(()=>ok('Binance perps'),()=>bad('Binance perps')),
+    fetchSpotBulk().then(()=>ok('Coinbase spot'),()=>bad('Coinbase spot')),
+    ...PLATFORMS.filter(p=>p.dlSlugs).map(p=>fetchDefiLlama(p).then(()=>ok('DeFiLlama '+p.key),()=>bad('DeFiLlama '+p.key))),
+  ]);
+  if(getKey()){
+    const stocks=PLATFORMS.filter(p=>p.fhSym);
+    await Promise.allSettled(stocks.map(p=>fetchFinnhub(p)));
+    ok('Finnhub ('+stocks.length+')');
+  } else status.push('<span style="color:var(--amber)">⚠ no Finnhub key → stocks in REPORTED mode</span>');
+  document.getElementById('srcstatus').innerHTML=status.join(' &nbsp;·&nbsp; ');
+  document.getElementById('updated').innerHTML='Updated <b>'+new Date().toLocaleTimeString('en-US')+'</b>';
+  render(); btn.disabled=false; btn.innerHTML='↻ Refresh';
+}
+
+function resolveCell(p,col){
+  // Computed FDV ratios (derived from already-resolved cells)
+  const RATIO={fdvProf:['val','profY','annual profit'], fdvVol:['val','vol24','24h volume'], fdvOi:['val','oi','open interest']};
+  if(RATIO[col.id]){
+    const [numId,denId,denLabel]=RATIO[col.id];
+    const num=resolveCell(p,{id:numId,fmt:'usd'}), den=resolveCell(p,{id:denId,fmt:'usd'});
+    if(num.na||num.v==null) return {na:true,note:'FDV / Mkt Cap unavailable'};
+    if(den.na||den.v==null||den.v<=0) return {na:true,note:denLabel+' unavailable'};
+    return {v:num.v/den.v, prov:'der', src:'FDV \u00f7 '+denLabel, note:'FDV/MktCap \u00f7 '+denLabel};
+  }
+  const edits=loadEdits(), rep=p.reported||{}, eKey=p.key+'.'+col.id;
+  // Mirror rows pull live data from their source platform; 'val' is remapped to an alternate field (e.g. market cap)
+  const live = p.mirrorOf ? (LIVE[p.mirrorOf]||{}) : (LIVE[p.key]||{});
+  if(p.mirrorOf && col.id==='val'){
+    const src=live[p.valFrom];
+    if(src&&src.v!=null) return {v:src.v,prov:src.prov||'live',src:(src.src||'CoinGecko')+' (market cap)'};
+    if(edits[eKey]!=null) return {v:edits[eKey],prov:'rep',src:'edited',edited:true,editKey:eKey};
+    return {na:true,note:'market cap unavailable'};
+  }
+  if(live[col.id]&&live[col.id].v!=null) return {...live[col.id],prov:live[col.id].prov||'live'};
+  if(edits[eKey]!=null) return {v:edits[eKey],prov:'rep',src:'edited',edited:true,editKey:eKey};
+  if(rep[col.id]){ const r=rep[col.id]; if(r.na) return {na:true,note:r.note}; return {v:r.v,prov:(r.est?'est':'rep'),src:r.s,date:r.d,note:r.note,editKey:eKey}; }
+  if(col.id==='prof30'||col.id==='prof7'){
+    const annual=(live.profY&&live.profY.v)||(rep.profY&&!rep.profY.na?rep.profY.v:null)||edits[(p.mirrorOf||p.key)+'.profY'];
+    if(annual!=null){ const div=col.id==='prof30'?12:52; return {v:annual/div,prov:'der',src:'≈ annual ÷'+div}; }
+  }
+  return {na:true};
+}
+
+function cellSortVal(p,col){ const c=resolveCell(p,col); if(c.na||c.v==null)return null; if(col.id==='ath')return c.dist!=null?c.dist:null; return c.v; }
+
+function render(){
+  const hr=document.getElementById('headrow'); let prev=null;
+  hr.innerHTML='<th class="platcol">Platform</th>'+COLS.map(c=>{
+    const grp=c.grp!==prev?`<span class="grp">${c.grp}</span>`:`<span class="grp">&nbsp;</span>`; prev=c.grp;
+    let cls='arrow'; if(SORT.col===c.id)cls=SORT.dir;
+    return `<th class="${cls}" data-col="${c.id}">${grp}${c.label}</th>`;
+  }).join('');
+  hr.querySelectorAll('th[data-col]').forEach(th=>{ th.onclick=()=>{ const col=th.dataset.col;
+    if(SORT.col===col)SORT.dir=SORT.dir==='desc'?'asc':'desc'; else{SORT.col=col;SORT.dir='desc';} render(); }; });
+
+  const col=COLS.find(c=>c.id===SORT.col);
+  const rest=PLATFORMS.filter(p=>!p.hl).slice().sort((a,b)=>{
+    const va=cellSortVal(a,col),vb=cellSortVal(b,col);
+    if(va==null&&vb==null)return 0; if(va==null)return 1; if(vb==null)return -1;
+    return SORT.dir==='desc'?vb-va:va-vb;
+  });
+  const ordered=[...PLATFORMS.filter(p=>p.hl),...rest];
+
+  document.getElementById('tbody').innerHTML=ordered.map(p=>{
+    const cells=COLS.map(c=>renderCell(p,c)).join('');
+    return `<tr class="${p.hl?'hl':''}"><td class="platcol"><div class="plat">
+      <div class="tk" style="background:${p.color}">${p.tk}</div>
+      <div class="meta"><span class="nm">${p.name}</span><span class="ty">${p.type}</span><span class="badge">${p.badge}</span></div>
+    </div></td>${cells}</tr>`;
+  }).join('');
+  document.querySelectorAll('.editable').forEach(el=>{ el.ondblclick=()=>editCell(el); });
+}
+
+function renderCell(p,col){
+  const c=resolveCell(p,col);
+  if(c.na){
+    const note=c.note?`<span class="ath-dist" style="color:var(--dimmer);max-width:170px;white-space:normal;text-align:right;line-height:1.25">${c.note}</span>`:'';
+    return `<td><span class="cell"><span class="muted">—</span>${note}<span class="prov na"><span class="dot na"></span>N/A</span></span></td>`;
+  }
+  let valStr='',extra='';
+  if(col.fmt==='usd')valStr=fmtUsd(c.v);
+  else if(col.fmt==='pct')valStr=fmtPct(c.v);
+  else if(col.fmt==='ratio')valStr=fmtRatio(c.v);
+  else if(col.fmt==='ath'){ valStr=fmtUsd(c.v);
+    if(c.dist!=null){ const lbl=c.athLabel==='52s'?'52w-high':'ATH'; extra=`<span class="ath-dist ${c.dist>=0?'pos':'neg'}">${c.dist>=0?'+':''}${c.dist.toFixed(1)}% vs ${lbl}</span>`; } }
+  if(valStr==null)valStr='—';
+  let valCls='val'; if(col.fmt==='pct')valCls+=c.v>=0?' pos':' neg';
+  const provMap={live:'LIVE',rep:'REPORTED',der:'≈ DERIVED',est:'≈ EST.'}; const provTxt=provMap[c.prov]||'';
+  let provExtra='';
+  if(c.prov==='live')provExtra=c.sub||c.src||'';
+  else if(c.prov==='rep'||c.prov==='est')provExtra=c.edited?'edited':(c.date||c.src||'');
+  else if(c.prov==='der')provExtra=c.src||'';
+  const title=((c.src?'Source: '+c.src:'')+(c.date?' · '+c.date:'')+(c.note?' · '+c.note:'')).replace(/"/g,'');
+  const editClass=(c.prov==='rep'||c.prov==='der'||c.editKey)?'editable':'';
+  const editAttr=c.editKey?`data-editkey="${c.editKey}"`:'';
+  return `<td title="${title}"><span class="cell ${editClass}" ${editAttr}>
+    <span class="${valCls}">${valStr}</span>${extra}
+    <span class="prov ${c.prov}"><span class="dot ${c.prov}"></span>${provTxt}${provExtra?' · '+provExtra:''}</span></span></td>`;
+}
+
+function editCell(el){
+  const key=el.dataset.editkey; if(!key)return;
+  const cur=prompt('New value (raw number, e.g. 6560000000). Empty = reset to original.','');
+  if(cur===null)return; const edits=loadEdits();
+  if(cur.trim()==='')delete edits[key];
+  else{ const n=parseFloat(cur.replace(/[^0-9.\-]/g,'')); if(isNaN(n)){alert('Invalid number');return;} edits[key]=n; }
+  saveEdits(edits); render();
+}
+
+const modalBg=document.getElementById('modalBg');
+document.getElementById('keyBtn').onclick=()=>{ document.getElementById('keyInput').value=getKey(); modalBg.classList.add('open'); };
+document.getElementById('keyCancel').onclick=()=>modalBg.classList.remove('open');
+document.getElementById('keyClear').onclick=()=>{ localStorage.removeItem(FINNHUB_KEY); document.getElementById('keyInput').value=''; modalBg.classList.remove('open'); refresh(); };
+document.getElementById('keySave').onclick=()=>{ const v=document.getElementById('keyInput').value.trim(); if(v)localStorage.setItem(FINNHUB_KEY,v); modalBg.classList.remove('open'); refresh(); };
+modalBg.onclick=e=>{ if(e.target===modalBg)modalBg.classList.remove('open'); };
+document.getElementById('refreshBtn').onclick=refresh;
+
+/* ===== Tabs ===== */
+let peLoaded=false, newsLoaded=false;
+const VIEWS=['compare','pe','news'];
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const v=t.dataset.view;
+    VIEWS.forEach(k=>{ const el=document.getElementById('view-'+k); if(el) el.style.display = k===v?'':'none'; });
+    if(v==='pe' && !peLoaded){ peLoaded=true; loadPE(); }
+    if(v==='news'){ renderCalendar(); if(!newsLoaded){ newsLoaded=true; loadNews(); } }
+  };
+});
+
+/* ===== HYPE P/E charts ===== */
+const HYPE_TOTAL_SUPPLY=1e9; // 1,000,000,000 HYPE
+function dstr(ms){ return new Date(ms).toISOString().slice(0,10); }
+
+async function loadPE(){
+  const st=document.getElementById('pestatus');
+  st.innerHTML='<span style="color:var(--dim)">Loading CoinGecko + DeFiLlama…</span>';
+  try{
+    // NB: free CoinGecko returns daily granularity automatically for days>90; the 'interval' param is paid-only and 401s.
+    let mc;
+    try{
+      mc=await tryJget([
+        'https://api.coingecko.com/api/v3/coins/hyperliquid/market_chart?vs_currency=usd&days=365',
+        'https://api.coingecko.com/api/v3/coins/hyperliquid/market_chart?vs_currency=usd&days=max'
+      ]);
+    }catch(e){ throw new Error('CoinGecko unreachable (rate-limit?)'); }
+    let fees;
+    try{
+      fees=await tryJget(['Hyperliquid','hyperliquid','hyperliquid-perps'].map(s=>`https://api.llama.fi/summary/fees/${s}?dataType=dailyRevenue`));
+    }catch(e){ throw new Error('DeFiLlama unreachable'); }
+    // Build daily axis from CoinGecko (price + market cap)
+    const prices=mc.prices||[], mcaps=mc.market_caps||[];
+    const mcByDate={}, pxByDate={};
+    prices.forEach(([ts,p])=>{ pxByDate[dstr(ts)]=p; });
+    mcaps.forEach(([ts,m])=>{ mcByDate[dstr(ts)]=m; });
+    // Daily revenue from DeFiLlama — normalize ts (seconds vs ms), try alternate field names
+    const chart=fees.totalDataChart||fees.chart||fees.totalDataChartBreakdown?.map(([ts,obj])=>[ts,Object.values(obj||{}).reduce((a,b)=>a+(b||0),0)])||[];
+    if(!chart.length) throw new Error('DeFiLlama chart empty');
+    const revByDate={};
+    chart.forEach(([ts,v])=>{ const ms = ts>1e11?ts:ts*1000; revByDate[dstr(ms)]=v; });
+    // Unified sorted date axis
+    const dates=Object.keys(pxByDate).sort();
+    if(dates.length<40){ throw new Error('not enough history'); }
+    const px=dates.map(d=>pxByDate[d]);
+    const rev=dates.map(d=>revByDate[d]||0);
+    // trailing 30d annualized profit
+    const WIN=30, earn=dates.map((d,i)=>{ if(i<WIN-1) return null; let s=0; for(let j=i-WIN+1;j<=i;j++) s+=rev[j]||0; return s*365/WIN; });
+    // Build P/E series
+    const seriesMC=[], seriesFDV=[];
+    for(let i=0;i<dates.length;i++){
+      if(earn[i]==null||earn[i]<=0) continue;
+      const fdv=px[i]*HYPE_TOTAL_SUPPLY, m=mcByDate[dates[i]];
+      if(m>0)   seriesMC.push({d:dates[i], v:m/earn[i]});
+      if(fdv>0) seriesFDV.push({d:dates[i], v:fdv/earn[i]});
+    }
+    renderChart('chart-mc', seriesMC, 'pe-mc-now');
+    renderChart('chart-fdv', seriesFDV, 'pe-fdv-now');
+    st.innerHTML='<span style="color:var(--mint-d)">✓ '+seriesMC.length+' days · updated '+new Date().toLocaleTimeString('en-US')+'</span>';
+  }catch(e){
+    const msg=e.message||'unknown error';
+    st.innerHTML='<span style="color:var(--red)">✗ '+msg+'</span>';
+    const errBox=`<div class="pe-empty">Data unavailable — <b style="color:var(--red)">${msg}</b><br><br><button onclick="peLoaded=false;loadPE();" style="margin-top:6px">↻ Retry</button></div>`;
+    document.getElementById('chart-mc').innerHTML=errBox;
+    document.getElementById('chart-fdv').innerHTML='';
+    peLoaded=false; // allow retry
+  }
+}
+
+function renderChart(boxId, series, nowId){
+  const box=document.getElementById(boxId);
+  if(!series.length){ box.innerHTML='<div class="pe-empty">No data.</div>'; return; }
+  const W=920,H=320,padL=62,padR=20,padT=16,padB=36;
+  const n=series.length, vals=series.map(s=>s.v);
+  let mn=Math.min(...vals), mx=Math.max(...vals);
+  if(mn===mx){ mn*=0.9; mx*=1.1; }
+  const pad=(mx-mn)*0.08; mn=Math.max(0,mn-pad); mx=mx+pad;
+  const plotW=W-padL-padR, plotH=H-padT-padB;
+  const X=i=> padL + plotW*(n===1?0.5:i/(n-1));
+  const Y=v=> padT + plotH*(1-(v-mn)/(mx-mn));
+  // gridlines + y labels
+  const ROWS=5; let grid='',ylab='';
+  for(let r=0;r<=ROWS;r++){ const v=mn+(mx-mn)*r/ROWS, y=Y(v);
+    grid+=`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`;
+    ylab+=`<text x="${padL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--dimmer)">${fmtRatio(v)||'—'}</text>`;
+  }
+  // x labels (~6)
+  let xlab=''; const steps=Math.min(6,n-1)||1;
+  for(let k=0;k<=steps;k++){ const i=Math.round(k*(n-1)/steps), x=X(i);
+    const dt=new Date(series[i].d); const lab=dt.toLocaleDateString('en-US',{month:'short',year:'2-digit'});
+    xlab+=`<text x="${x.toFixed(1)}" y="${H-12}" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--dimmer)">${lab}</text>`;
+  }
+  // path + area
+  let dPath=''; series.forEach((s,i)=>{ dPath+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(s.v).toFixed(1)+' '; });
+  const area=dPath+`L${X(n-1).toFixed(1)} ${(padT+plotH).toFixed(1)} L${X(0).toFixed(1)} ${(padT+plotH).toFixed(1)} Z`;
+  const lastX=X(n-1), lastY=Y(series[n-1].v);
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="g_${boxId}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--mint)" stop-opacity="0.22"/><stop offset="100%" stop-color="var(--mint)" stop-opacity="0"/></linearGradient></defs>
+    ${grid}${ylab}${xlab}
+    <path d="${area}" fill="url(#g_${boxId})"/>
+    <path d="${dPath}" fill="none" stroke="var(--mint)" stroke-width="2" stroke-linejoin="round"/>
+    <line class="guide" x1="0" y1="${padT}" x2="0" y2="${padT+plotH}" stroke="var(--mint-d)" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>
+    <circle class="hdot" r="4" fill="var(--mint)" stroke="var(--bg)" stroke-width="1.5" opacity="0"/>
+    <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="3.5" fill="var(--mint)"/>
+    <rect class="hz" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent"/>
+  </svg><div class="pe-tip"></div>`;
+  document.getElementById(nowId).textContent='now '+(fmtRatio(series[n-1].v)||'—');
+  // hover
+  const svg=box.querySelector('svg'), guide=box.querySelector('.guide'), hdot=box.querySelector('.hdot'), tip=box.querySelector('.pe-tip'), hz=box.querySelector('.hz');
+  function move(e){
+    const r=svg.getBoundingClientRect(); const cx=(e.clientX-r.left)/r.width*W;
+    let i=Math.round((cx-padL)/plotW*(n-1)); i=Math.max(0,Math.min(n-1,i));
+    const x=X(i), y=Y(series[i].v);
+    guide.setAttribute('x1',x); guide.setAttribute('x2',x); guide.setAttribute('opacity','1');
+    hdot.setAttribute('cx',x); hdot.setAttribute('cy',y); hdot.setAttribute('opacity','1');
+    tip.style.opacity='1'; tip.style.left=(x/W*100)+'%'; tip.style.top=(y/H*100)+'%';
+    const dt=new Date(series[i].d).toLocaleDateString('en-US',{day:'2-digit',month:'short',year:'numeric'});
+    tip.innerHTML=`${dt} · <b>${fmtRatio(series[i].v)} P/E</b>`;
+  }
+  hz.addEventListener('mousemove',move);
+  svg.addEventListener('mouseleave',()=>{ guide.setAttribute('opacity','0'); hdot.setAttribute('opacity','0'); tip.style.opacity='0'; });
+}
+
+/* ===== News & Catalysts ===== */
+// Macro events hard-coded from official Fed (federalreserve.gov) and BLS schedules — fixed, verifiable dates.
+// FOMC statement: 2:00 PM ET on day 2 (18:00 UTC during EDT, 19:00 UTC during EST). CPI: 8:30 AM ET (12:30 UTC EDT).
+const MACRO_EVENTS=[
+  {ts:Date.UTC(2026,5,17,18,0),  title:'FOMC decision + dot plot (SEP)', sub:'Jun 16–17 · statement 2:00 PM ET · presser 2:30 PM', sep:true, dir:'both',
+   what:'The Fed sets its policy rate and releases the quarterly "dot plot" — each member\u2019s projection of where rates go next.',
+   impact:'Pure liquidity event: dovish dots / cut signals → risk-on rally for HYPE; hawkish "higher for longer" → sell-off. Expect outsized volatility and liquidation spikes around 2:00 PM ET.'},
+  {ts:Date.UTC(2026,6,14,12,30), title:'US CPI — June print', sub:'Jul 14 · 8:30 AM ET (BLS)', sep:false, dir:'both',
+   what:'Monthly US inflation reading from the BLS — the single most important input to Fed rate expectations.',
+   impact:'Hot print (above expectations) → cuts pushed back → HYPE headwind. Cool print → cuts priced sooner → tailwind. With inflation at +4.2% YoY, every print is high-stakes.'},
+  {ts:Date.UTC(2026,6,29,18,0),  title:'FOMC decision', sub:'Jul 28–29 · statement 2:00 PM ET', sep:false, dir:'both',
+   what:'Rate decision and statement — no projections at this meeting.',
+   impact:'Direction depends on surprise vs. what the market already prices. After the June dots, this meeting decides whether the stance holds — headline-driven HYPE volatility.'},
+  {ts:Date.UTC(2026,8,16,18,0),  title:'FOMC decision + dot plot (SEP)', sub:'Sep 15–16 · statement 2:00 PM ET', sep:true, dir:'both',
+   what:'Rate decision plus updated quarterly projections (dot plot).',
+   impact:'Quarterly repricing of the whole rate path — historically among the biggest crypto-moving Fed days, in either direction. Reduce leverage into it if uncertain.'},
+  {ts:Date.UTC(2026,9,28,18,0),  title:'FOMC decision', sub:'Oct 27–28 · statement 2:00 PM ET', sep:false, dir:'both',
+   what:'Rate decision and statement — no projections.',
+   impact:'Usually lower drama unless data forced a shift; still a binary risk event for HYPE worth flattening leverage around.'},
+  {ts:Date.UTC(2026,11,9,19,0),  title:'FOMC decision + dot plot (SEP)', sub:'Dec 8–9 · statement 2:00 PM ET', sep:true, dir:'both',
+   what:'Final decision of the year plus first projections for 2027.',
+   impact:'Sets the liquidity tone into Q1 2027; thin year-end books can amplify the HYPE move both ways.'},
+];
+let cdInterval=null;
+
+function renderCalendar(){
+  const now=Date.now();
+  const upcoming=MACRO_EVENTS.filter(e=>e.ts>now);
+  const next=upcoming[0];
+  if(next){
+    document.getElementById('cdTitle').textContent=next.title;
+    document.getElementById('cdSub').textContent=next.sub+' — '+next.impact;
+    if(cdInterval)clearInterval(cdInterval);
+    const timer=document.getElementById('cdTimer');
+    const upd=()=>{
+      let s=Math.max(0,Math.floor((next.ts-Date.now())/1000));
+      const d=Math.floor(s/86400); s-=d*86400;
+      const h=Math.floor(s/3600); s-=h*3600;
+      const m=Math.floor(s/60); const sec=s-m*60;
+      timer.innerHTML=`<div class="cd-unit"><b>${d}</b><span>days</span></div>
+        <div class="cd-unit"><b>${String(h).padStart(2,'0')}</b><span>hrs</span></div>
+        <div class="cd-unit"><b>${String(m).padStart(2,'0')}</b><span>min</span></div>
+        <div class="cd-unit"><b>${String(sec).padStart(2,'0')}</b><span>sec</span></div>`;
+    };
+    upd(); cdInterval=setInterval(upd,1000);
+  }
+  const grid=document.getElementById('calGrid');
+  const dirIcon={bull:'▲ RISK-ON TAILWIND',bear:'▼ RISK-OFF HEADWIND',both:'◆ TWO-SIDED / VOLATILITY'};
+  const whyBlock=(what,dir,impact)=>`<div class="news-why" style="margin-top:9px">
+        <div class="row2"><span class="wlab">WHAT IT IS</span>${what}</div>
+        <div class="row2"><span class="wlab">HYPE IMPACT</span><span class="dir ${dir}">${dirIcon[dir]}</span>${impact}</div>
+      </div>`;
+  const ctx=`<div class="cal-card">
+      <div class="when">CURRENT BACKDROP</div>
+      <div class="what">Fed funds 3.50–3.75% · CPI +4.2% YoY</div>
+      ${whyBlock(
+        'Where policy stands today: the Fed held rates at the March 2026 meeting, and May CPI (released Jun 10) ran hot at +4.2% headline, +2.9% core.',
+        'bear',
+        'Hot inflation with rates on hold = the market trades every data point as a Fed clue. Until prints cool, the macro regime leans hawkish — a persistent headwind for HYPE.')}
+    </div>`;
+  grid.innerHTML=ctx+upcoming.map(e=>{
+    const dt=new Date(e.ts).toLocaleDateString('en-US',{day:'2-digit',month:'short',year:'numeric'});
+    return `<div class="cal-card ${e.sep?'sep':''}">
+      <div class="when">${dt}${e.sep?' · DOT PLOT':''}</div>
+      <div class="what">${e.title}</div>
+      <div class="why">${e.sub}</div>
+      ${whyBlock(e.what,e.dir,e.impact)}
+    </div>`;
+  }).join('');
+}
+
+/* --- live feed --- */
+const KW={
+  direct:['hyperliquid','\\bhype\\b','perp dex','hip-3','hip-4'],
+  macro:['\\bfed\\b','fomc','powell','rate cut','rate hike','cut(s|ting)? rates','interest rate','\\bcpi\\b','inflation','treasur','yield','tariff','nonfarm','\\bjobs\\b','payroll','unemployment','jobs report','\\bgdp\\b','recession','liquidity','dollar index','\\bdxy\\b'],
+  crypto:['bitcoin','\\bbtc\\b','ethereum','\\beth\\b','\\bsec\\b','\\betf\\b','stablecoin','regulat','binance','coinbase','liquidation','altcoin','\\bdefi\\b','\\bperp','solana','exchange hack','exploit']
+};
+const KWRX={direct:KW.direct.map(k=>new RegExp(k,'i')),macro:KW.macro.map(k=>new RegExp(k,'i')),crypto:KW.crypto.map(k=>new RegExp(k,'i'))};
+function classify(txt){
+  if(KWRX.direct.some(r=>r.test(txt)))return 'direct';
+  if(KWRX.macro.some(r=>r.test(txt)))return 'macro';
+  if(KWRX.crypto.some(r=>r.test(txt)))return 'crypto';
+  return null;
+}
+function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function agoStr(ts){
+  const s=Math.floor((Date.now()-ts*1000)/1000);
+  if(s<3600)return Math.max(1,Math.floor(s/60))+'m ago';
+  if(s<86400)return Math.floor(s/3600)+'h ago';
+  return Math.floor(s/86400)+'d ago';
+}
+let NEWS=[], newsFilter='all';
+
+/* Mechanism engine: maps the matched news category to (a) what the story is about and
+   (b) the known transmission channel to HYPE. Ordered most-specific → most-generic; first match wins.
+   These are mechanism explanations, NOT predictions. */
+const MECH=[
+  {rx:/hyperliquid|hip-3|hip-4|\bhype\b/i, dir:'both',
+   what:'News directly about the Hyperliquid protocol or the HYPE token (listings, upgrades, volumes, incidents, buybacks).',
+   impact:'Direct driver — protocol news feeds straight into trading volumes, fee revenue and therefore buybacks; the strongest single-name catalyst for HYPE.'},
+  {rx:/rate cut|cut(s|ting)? (interest )?rates?|dovish|easing|lower(s|ing)? rates/i, dir:'bull',
+   what:'Signals the Fed (or another central bank) moving toward cheaper money.',
+   impact:'Lower rates → more liquidity & weaker dollar → risk assets bid. HYPE is high-beta: rate-cut expectations have historically been a tailwind.'},
+  {rx:/rate hike|hawkish|raises? rates|tighten|higher for longer/i, dir:'bear',
+   what:'Signals tighter monetary policy or rates staying high.',
+   impact:'Tighter liquidity → risk-off → crypto drawdowns. Hawkish surprises are the classic HYPE headwind you saw on past Fed days.'},
+  {rx:/inflation (cool|slow|ease|eased|fell|drops?)|cpi.{0,12}(cool|below|softer|fell)/i, dir:'bull',
+   what:'Inflation print coming in lower than before/expected.',
+   impact:'Cooler CPI → market prices in Fed cuts sooner → liquidity hopes → typically bullish for high-beta crypto like HYPE.'},
+  {rx:/inflation (hot|rose|rises|jump|sticky|above)|cpi.{0,12}(hot|above|jump|rose)/i, dir:'bear',
+   what:'Inflation print coming in higher than expected.',
+   impact:'Hot CPI → rate cuts pushed back → dollar/yields up → risk-off. With CPI at +4.2% YoY, hot prints are the main macro risk for HYPE.'},
+  {rx:/\bcpi\b|inflation/i, dir:'both',
+   what:'Inflation data or commentary — the key input to Fed rate expectations.',
+   impact:'CPI shapes the whole rate path priced by markets weeks before the Fed acts; surprises in either direction move HYPE within minutes.'},
+  {rx:/fomc|\bfed\b|powell|federal reserve|interest rate/i, dir:'both',
+   what:'Federal Reserve policy news (meetings, speeches, minutes).',
+   impact:'Fed events are scheduled volatility: the move depends on surprise vs. expectations. Dot-plot meetings (Jun/Sep/Dec) carry the most HYPE volatility.'},
+  {rx:/\betf\b/i, dir:'both',
+   what:'Crypto ETF news (approvals, launches, inflows/outflows).',
+   impact:'ETF flows are the institutional pipe into crypto: inflows lift the whole sector beta (HYPE included); outflows drain it. An eventual HYPE ETF would be a direct catalyst.'},
+  {rx:/\bsec\b|regulat|lawsuit|enforcement|mica|cftc/i, dir:'both',
+   what:'Regulatory action or framework news for crypto.',
+   impact:'Enforcement = uncertainty discount on the sector; clarity or favorable rules = re-rating. DEXs like Hyperliquid are also sensitive to any perp-trading rules.'},
+  {rx:/hack|exploit|breach|stolen/i, dir:'both',
+   what:'A security incident at a protocol or exchange.',
+   impact:'Sector risk-off short-term. Nuance: CEX incidents historically push traders toward self-custody venues — sometimes a relative volume tailwind for Hyperliquid.'},
+  {rx:/liquidat/i, dir:'both',
+   what:'Large forced liquidations on leveraged positions.',
+   impact:'Cascades mean violent price swings (risk for holders) but record perp volumes — which boost Hyperliquid fees and buybacks. Double-edged for HYPE.'},
+  {rx:/binance|coinbase|okx|bybit|kraken/i, dir:'both',
+   what:'News about a major centralized exchange (competitor venue).',
+   impact:'CEX outages, legal trouble or fee hikes shift flow toward DEXs (HYPE positive); CEX strength or perp-product launches mean tougher competition.'},
+  {rx:/stablecoin|usdc|usdt|tether|depeg/i, dir:'both',
+   what:'Stablecoin news (regulation, supply, depeg risk).',
+   impact:'Stablecoins are the collateral layer of perp DEXs. Growing supply = more trading firepower; a depeg scare would hit Hyperliquid margin assets directly.'},
+  {rx:/bitcoin|\bbtc\b|ethereum|\beth\b/i, dir:'both',
+   what:'Major-crypto market move or news.',
+   impact:'HYPE trades as high-beta crypto: it tends to amplify BTC/ETH direction, and big moves also lift perp volumes (fee revenue up either way).'},
+  {rx:/nonfarm|\bjobs\b|payroll|hiring|unemployment|\bgdp\b|recession/i, dir:'both',
+   what:'US growth/labor data.',
+   impact:'Growth data feeds Fed expectations: weak data → cuts priced in (often risk-on); recession fear → broad de-risking that drags crypto down.'},
+  {rx:/tariff|trade war|dollar|\bdxy\b|treasur|yield/i, dir:'both',
+   what:'Dollar, yields or trade-policy news.',
+   impact:'A stronger dollar / higher yields tighten global liquidity — a persistent headwind for crypto; easing of either is a tailwind.'},
+];
+function analyze(txt){ return MECH.find(m=>m.rx.test(txt))||null; }
+
+async function loadNews(){
+  const st=document.getElementById('newsstatus'), feed=document.getElementById('feed');
+  const k=getKey();
+  if(!k){
+    feed.innerHTML='<div class="news-empty">Live feed needs a free Finnhub key — add it via <b>⚙ Finnhub Key</b> in the header (finnhub.io/register, 1 min). The macro calendar above works without it.</div>';
+    st.innerHTML='<span style="color:var(--amber)">⚠ no Finnhub key</span>';
+    newsLoaded=false; return;
+  }
+  st.innerHTML='<span style="color:var(--dim)">Loading feed…</span>';
+  try{
+    const [crypto,general]=await Promise.all([
+      jget(`https://finnhub.io/api/v1/news?category=crypto&token=${k}`),
+      jget(`https://finnhub.io/api/v1/news?category=general&token=${k}`)
+    ]);
+    const seen=new Set();
+    NEWS=[...(crypto||[]),...(general||[])]
+      .filter(n=>n&&n.headline&&!seen.has(n.headline)&&seen.add(n.headline))
+      .map(n=>{ const txt=(n.headline||'')+' '+(n.summary||''); return {...n, tag:classify(txt), mech:analyze(txt)}; })
+      .filter(n=>n.tag)
+      .sort((a,b)=>b.datetime-a.datetime)
+      .slice(0,80);
+    renderFeed();
+    st.innerHTML='<span style="color:var(--mint-d)">✓ '+NEWS.length+' relevant items · '+new Date().toLocaleTimeString('en-US')+'</span>';
+  }catch(e){
+    feed.innerHTML='<div class="news-empty">Feed unavailable — '+esc(e.message)+'. Check the Finnhub key (⚙) or retry.</div>';
+    st.innerHTML='<span style="color:var(--red)">✗ feed error</span>';
+    newsLoaded=false;
+  }
+}
+
+function renderFeed(){
+  const feed=document.getElementById('feed');
+  const items=NEWS.filter(n=>newsFilter==='all'||n.tag===newsFilter);
+  if(!items.length){ feed.innerHTML='<div class="news-empty">No matching items right now.</div>'; return; }
+  const tagLabel={direct:'HYPERLIQUID',macro:'MACRO / FED',crypto:'CRYPTO'};
+  const dirIcon={bull:'▲ RISK-ON TAILWIND',bear:'▼ RISK-OFF HEADWIND',both:'◆ TWO-SIDED / VOLATILITY'};
+  feed.innerHTML=items.map(n=>`
+    <div class="news-item">
+      <div class="news-top">
+        <span class="ntag ${n.tag}">${tagLabel[n.tag]}</span>
+        <span>${esc(n.source||'')}</span><span>·</span><span>${agoStr(n.datetime)}</span>
+      </div>
+      <a class="hl" href="${esc(n.url||'#')}" target="_blank" rel="noopener">${esc(n.headline)}</a>
+      ${n.summary?`<div class="news-sum">${esc(n.summary.slice(0,220))}${n.summary.length>220?'…':''}</div>`:''}
+      ${n.mech?`<div class="news-why">
+        <div class="row2"><span class="wlab">WHAT IT IS</span>${n.mech.what}</div>
+        <div class="row2"><span class="wlab">HYPE IMPACT</span><span class="dir ${n.mech.dir}">${dirIcon[n.mech.dir]}</span>${n.mech.impact}</div>
+      </div>`:''}
+      <a class="follow" href="${esc(n.url||'#')}" target="_blank" rel="noopener">Follow this story ↗</a>
+    </div>`).join('');
+}
+
+document.querySelectorAll('.chip').forEach(c=>{
+  c.onclick=()=>{ document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); c.classList.add('on');
+    newsFilter=c.dataset.f; renderFeed(); };
+});
+document.getElementById('newsRefresh').onclick=()=>{ newsLoaded=true; loadNews(); };
+
+function tick(){ const d=new Date(); document.getElementById('clock').innerHTML='UTC '+d.toUTCString().slice(17,25)+' · <b>'+d.toLocaleDateString('en-US',{day:'2-digit',month:'short',year:'numeric'})+'</b>'; }
+setInterval(tick,1000); tick();
+render(); refresh();
+</script>
+</body>
+</html>
